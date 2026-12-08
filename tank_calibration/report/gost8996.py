@@ -269,17 +269,18 @@ def _radial_table(g: TankGeometry) -> Table:
 def _tilt_table(g: TankGeometry) -> Table:
     lm = np.asarray(g.tilt.chime_heights) * 1000.0
     N = len(lm)
-    half = N // 2
+    half = (N + 1) // 2
     rows = []
-    for i in range(half + 1):
-        j = half + 1 + i
+    for i in range(half):
+        j = half + i
         rows.append([C(i), C(lm[i], 1)] + ([C(j), C(lm[j], 1)] if j < N else ["", ""]))
     return Table(
         "Таблица Б.13 — Степень наклона резервуара",
         [["Номер точки разбивки k от 1 до m/2", "Значение l_m, мм",
           "Номер точки разбивки k от (m/2 + 1) до m", "Значение l_m, мм"]],
         rows,
-        notes=["l_m — превышения утора на образующих, вычисленные по оси резервуара (наклон по скану, "
+        notes=["Номера — номера образующих 0 … N−1, как в форме Б.13 (от 0). "
+               "l_m — превышения утора на образующих, вычисленные по оси резервуара (наклон по скану, "
                f"η = {g.tilt.eta:.5f}), а не измеренные на уторе."],
     )
 

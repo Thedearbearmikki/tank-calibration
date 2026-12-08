@@ -121,3 +121,12 @@ def test_dispatch_by_standard(calc):
         assert "Таблица Д.1" in caps
     finally:
         calc.params.tank.standard = "8.996"
+
+
+def test_tilt_table_numbers_each_generatrix_once(calc):
+    from tank_calibration.report.gost8996 import _tilt_table
+    t = _tilt_table(calc.geometry)
+    nums = [r[k].value for r in t.rows for k in (0, 2) if not isinstance(r[k], str)]
+    N = calc.geometry.n_generatrices
+    assert sorted(nums) == list(range(N))
+    assert len(t.rows) == (N + 1) // 2

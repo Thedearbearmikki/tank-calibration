@@ -43,6 +43,8 @@ def main(path: str = "", *args) -> None:
         print(__doc__)
         sys.exit(2)
     step = float(args[args.index("--step") + 1]) if "--step" in args else 10.0
+    if "--docs" in args and step != 10.0:
+        sys.exit("документы по формам ГОСТ строятся только с шагом 10 мм (посантиметровая таблица)")
     p = tp.load(path)
     chk = tp.check(p)
     for m in chk.errors:
