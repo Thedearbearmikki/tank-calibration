@@ -31,6 +31,7 @@ python -m scripts.process_scan data/scan.csv
 python -m scripts.process_survey data/scans
 python -m scripts.gost_belts data/scans            # belts, circumference, tilt by GOST
 python -m scripts.gost_belts <survey.txt> --tables  # CSV tables into out/
+python -m scripts.check_coverage <survey.txt>        # GOST sections without points + aiming points (docs/field_coverage.md)
 ```
 
 ## Processing pipeline (current)
