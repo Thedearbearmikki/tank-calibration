@@ -51,7 +51,7 @@ _TANK = r"(?P<tank>\d+(?:-\d+)?)"
 _RULES = [
     ("wall", re.compile(r"^\d+$")),
     ("station", re.compile(r"^st\d+$", re.I)),
-    ("area", re.compile(r"^a(?:\d+-)?\d+$", re.I)),
+    ("area", re.compile(r"^a(?:(?P<tank>\d+(?:-\d+)?)-)?\d+$", re.I)),
     ("belt", re.compile(r"^(?:belt|p)(?:(?P<tank>\d+)-)?(?P<k>\d+)$", re.I)),
     ("gauge", re.compile(r"^(?:gauge\d*|luk-uravnemer.*)$", re.I)),
     ("hatch", re.compile(rf"^(?:hatch|luk){_TANK}?$", re.I)),
@@ -159,7 +159,8 @@ def _split_areas(points: List[SurveyPoint], min_run: int):
     Every 4th area label closes an area; wall points after it belong to
     it. If the file has no numeric wall labels, long runs of 'm<k>'
     points after an area are taken as wall (old files).
-    Returns (area index per point or -1, wall flag per point, used_marks).
+    Returns (area index per point or -1, wall flag per point, used_marks,
+    tank number per area from a<N>-<k> labels).
     """
     has_numeric = any(p.kind == "wall" for p in points)
     is_wall = np.array([p.kind == "wall" for p in points])
@@ -184,6 +185,7 @@ def _split_areas(points: List[SurveyPoint], min_run: int):
                 i += 1
 
     area_of = np.full(len(points), -1)
+    area_tank: Dict[int, str] = {}
     n_area_labels = 0
     current = -1
     for i, p in enumerate(points):
@@ -191,10 +193,12 @@ def _split_areas(points: List[SurveyPoint], min_run: int):
             n_area_labels += 1
             if n_area_labels % 4 == 0:
                 current = n_area_labels // 4 - 1
+                if p.tank_id:
+                    area_tank[current] = p.tank_id
         elif is_wall[i]:
             area_of[i] = current if current >= 0 else 0
 
-    return area_of, is_wall, used_marks
+    return area_of, is_wall, used_marks, area_tank
 
 
 def find_circles_ransac(
@@ -331,7 +335,7 @@ def read_survey(
         raise FileNotFoundError(f"Survey file not found: {filepath}")
 
     points = parse_points(filepath, delimiter)
-    area_of, is_wall, used_marks = _split_areas(points, min_mark_run)
+    area_of, is_wall, used_marks, area_tank = _split_areas(points, min_mark_run)
 
     xyz = np.array([p.xyz for p in points])
     area_pts = {
@@ -367,13 +371,15 @@ def read_survey(
             )
         )
 
-    _attach_features(points, is_wall, tanks)
+    _attach_features(points, is_wall, tanks, area_tank)
 
     unassigned = np.vstack(leftover) if leftover else np.empty((0, 3))
     return Survey(filepath, points, tanks, unassigned, used_marks)
 
 
-def _attach_features(points, is_wall, tanks: List[TankSurvey]) -> None:
+def _attach_features(
+    points, is_wall, tanks: List[TankSurvey], area_tank: Dict[int, str]
+) -> None:
     """
     Attach labelled feature points to the nearest tank wall and name
     tanks by the tank numbers found in their labels.
@@ -409,5 +415,9 @@ def _attach_features(points, is_wall, tanks: List[TankSurvey]) -> None:
                 ):
                     continue
                 votes[p.tank_id] = votes.get(p.tank_id, 0) + w
+        # a<N>-<k> labels of the tank's areas (current naming scheme)
+        for a in t.areas:
+            if a in area_tank:
+                votes[area_tank[a]] = votes.get(area_tank[a], 0) + 100
         if votes:
             t.name = max(votes, key=votes.get)

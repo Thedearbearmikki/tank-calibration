@@ -40,7 +40,12 @@ def summarize(path: Path) -> None:
 
 def main(target: str = "data/scans") -> None:
     target = Path(target)
-    files = sorted(target.rglob("*.txt")) if target.is_dir() else [target]
+    if target.is_dir():
+        files = sorted(
+            f for f in target.rglob("*.txt") if not f.name.endswith(".info.txt")
+        )
+    else:
+        files = [target]
     for f in files:
         summarize(f)
 

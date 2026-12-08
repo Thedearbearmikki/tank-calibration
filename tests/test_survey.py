@@ -19,7 +19,7 @@ SCANS = Path(__file__).resolve().parent.parent / "data" / "scans"
         ("mx4-1", "mark", None),
         ("prizma", "mark", None),
         ("a17", "area", None),
-        ("a12-3", "area", None),
+        ("a12-3", "area", "12"),
         ("p5", "belt", None),
         ("p13-4", "belt", "13"),
         ("belt12-0", "belt", "12"),
@@ -68,14 +68,11 @@ def test_survey_split_into_tanks(name, tanks):
 
 
 def _all_surveys():
-    return sorted(p.relative_to(SCANS).as_posix() for p in SCANS.rglob("*.txt"))
-
-
-# RVS-300 surveys cover only 2.5-3.9 m of height: not enough to fit an axis
-NOT_PROCESSABLE = {
-    "bioen-klm/2023-11-27_tank-11.txt",
-    "bioen-klm/2023-11-27_tank-7.txt",
-}
+    return sorted(
+        p.relative_to(SCANS).as_posix()
+        for p in SCANS.rglob("*.txt")
+        if not p.name.endswith(".info.txt")
+    )
 
 
 @pytest.mark.parametrize("name", _all_surveys())
@@ -83,10 +80,6 @@ def test_every_tank_fits_a_cylinder(name):
     survey = read_survey(SCANS / name)
     assert survey.tanks, "no tank found"
     for tank in survey.tanks:
-        if name in NOT_PROCESSABLE:
-            with pytest.raises(RuntimeError):
-                filter_tank_points(tank.wall)
-            continue
         filt = filter_tank_points(tank.wall)
         cyl = fit_cylinder_xy(filt.points_tank[filt.mask])
         assert cyl.rmse < 0.03, f"tank {tank.name}: RMSE {cyl.rmse:.3f} m"
@@ -97,3 +90,21 @@ def test_every_tank_fits_a_cylinder(name):
 def test_old_wall_labels_m_are_detected():
     survey = read_survey(SCANS / "unknown/2024-09-02_tank-1,2,3,4,5,6,7,8.txt")
     assert survey.wall_labelled_as_marks
+
+
+def test_tank_named_by_area_labels(tmp_path):
+    # New scheme: the tank number comes from a<N>-<k> even without a hatch
+    rng = np.random.default_rng(0)
+    lines = ["st1,0,0,0", "m1,30,0,0"]
+    for n, cx in (("3", 0.0), ("4", 30.0)):
+        for k in range(1, 5):
+            lines.append(f"a{n}-{k},{cx},0,0")
+        phi = rng.uniform(0, 2 * np.pi, 400)
+        z = rng.uniform(0, 10, 400)
+        for i, (f, h) in enumerate(zip(phi, z)):
+            lines.append(f"{i},{cx + 10 * np.cos(f):.4f},{10 * np.sin(f):.4f},{h:.3f}")
+    path = tmp_path / "2026-01-01_tank-3,4.txt"
+    path.write_text("\n".join(lines))
+
+    survey = read_survey(path)
+    assert sorted(t.name for t in survey.tanks) == ["3", "4"]
