@@ -108,8 +108,37 @@ def fit_circle_xy(points_xy: np.ndarray) -> Tuple[float, float, float]:
     return cx, cy, r
 
 
+def fit_circle_xy_robust(
+    points_xy: np.ndarray,
+    k: float = 3.0,
+    min_tolerance: float = 0.02,
+    max_iterations: int = 5,
+) -> Tuple[float, float, float]:
+    """
+    Circle fit with iterative rejection of outliers.
+
+    Points whose radial residual exceeds max(k * sigma_MAD, min_tolerance)
+    are excluded and the circle is refitted, until the inlier set is
+    stable. Falls back to the plain fit if too few points remain.
+    """
+    mask = np.ones(points_xy.shape[0], dtype=bool)
+    cx, cy, r = fit_circle_xy(points_xy)
+
+    for _ in range(max_iterations):
+        res = np.hypot(points_xy[:, 0] - cx, points_xy[:, 1] - cy) - r
+        sigma = 1.4826 * np.median(np.abs(res[mask] - np.median(res[mask])))
+        new_mask = np.abs(res) <= max(k * sigma, min_tolerance)
+        if new_mask.sum() < 5 or np.array_equal(new_mask, mask):
+            break
+        mask = new_mask
+        cx, cy, r = fit_circle_xy(points_xy[mask])
+
+    return cx, cy, r
+
+
 def compute_section_centers(
     slices: List[np.ndarray],
+    robust: bool = False,
 ) -> np.ndarray:
     """
     Compute XY circle centers for each height slice.
@@ -118,6 +147,8 @@ def compute_section_centers(
     ----------
     slices : list of np.ndarray
         List of point arrays per slice
+    robust : bool, optional
+        Use circle fit with outlier rejection, default False
 
     Returns
     -------
@@ -130,7 +161,10 @@ def compute_section_centers(
         xy = pts[:, :2]
         z_mean = pts[:, 2].mean()
 
-        cx, cy, _ = fit_circle_xy(xy)
+        if robust:
+            cx, cy, _ = fit_circle_xy_robust(xy)
+        else:
+            cx, cy, _ = fit_circle_xy(xy)
         centers.append([cx, cy, z_mean])
 
     return np.asarray(centers)
@@ -160,6 +194,10 @@ def fit_axis_pca(centers: np.ndarray) -> TankAxis:
     direction = vt[0]
     direction /= np.linalg.norm(direction)
 
+    # SVD sign is arbitrary: make the axis point upwards
+    if direction[2] < 0:
+        direction = -direction
+
     return TankAxis(point=mean_point, direction=direction)
 
 
@@ -171,6 +209,7 @@ def compute_tank_axis(
     points: np.ndarray,
     dz: float = 0.3,
     min_points_per_slice: int = 30,
+    robust: bool = False,
 ) -> TankAxis:
     """
     Compute tank axis from point cloud.
@@ -183,6 +222,9 @@ def compute_tank_axis(
         Height of slicing layer (meters), default 0.3
     min_points_per_slice : int, optional
         Minimum points per slice, default 30
+    robust : bool, optional
+        Reject outliers inside each slice when fitting circles,
+        default False
 
     Returns
     -------
@@ -203,5 +245,5 @@ def compute_tank_axis(
             "Insufficient number of valid slices to determine tank axis."
         )
 
-    centers = compute_section_centers(slices)
+    centers = compute_section_centers(slices, robust=robust)
     return fit_axis_pca(centers)

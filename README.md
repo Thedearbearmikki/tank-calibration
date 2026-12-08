@@ -19,5 +19,19 @@ and generating calibration tables according to:
 - Calibration table (volume vs level)
 - Geometric parameters of the tank
 
+## Quick start
+```bash
+pip install -r requirements.txt
+python -m pytest -q
+python -m scripts.process_scan data/scan.csv
+```
+
+## Processing pipeline (current)
+1. `io.read_scan` - read `label,x,y,z`, drop service points (letter labels)
+2. `filtering.filter_tank_points` - iterative separation of wall points
+   from outliers (stairs, roof, nearby objects); real wall deviations up
+   to `min_tolerance` (5 cm by default) are kept
+3. `geometry` - tank axis, tank frame, tilt, cylinder fit, radius profile
+
 ## Project status
 🚧 Work in progress
