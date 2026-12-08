@@ -252,7 +252,7 @@ def check(p: TankParams) -> CheckResult:
     elif _spread(bh) > 2.0:
         e(f"базовая высота: расхождение {_spread(bh):.1f} мм больше 2 мм")
 
-    if p.touch_point_height_mm is None:
+    if p.touch_point_height_mm is None and p.dead_cavity.source != "bottom_survey":
         w("не задана высота точки касания днища грузом рулетки (b_л): уровни таблицы "
           "будут отсчитываться от низа стенки")
 
@@ -310,6 +310,8 @@ def check(p: TankParams) -> CheckResult:
         e("мёртвая полость из предыдущей ГТ: нужны её высота и вместимость")
     if d.source == "bottom_survey" and not d.bottom_survey:
         e("мёртвая полость по съёмке днища: не указан файл съёмки")
+    elif d.source == "bottom_survey" and not Path(d.bottom_survey).exists():
+        w(f"файл съёмки днища {d.bottom_survey} не найден (путь от корня репозитория)")
     if d.source == "volumetric":
         if len(d.doses) < 2:
             e("мёртвая полость объёмным методом: нужна таблица доз (уровень, объём)")
