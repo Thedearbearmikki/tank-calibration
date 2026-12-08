@@ -318,6 +318,8 @@ def check(p: TankParams) -> CheckResult:
         lv = [x.level_mm for x in d.doses]
         if any(b <= a for a, b in zip(lv, lv[1:])):
             e("таблица доз: уровни должны возрастать")
+        if lv and lv[0] > 0:
+            w(f"таблица доз начинается с {lv[0]:.0f} мм: ниже первой дозы таблица не строится")
 
     # floating cover by tank type
     fc = p.floating_cover
