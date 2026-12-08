@@ -108,3 +108,11 @@ def test_tank_named_by_area_labels(tmp_path):
 
     survey = read_survey(path)
     assert sorted(t.name for t in survey.tanks) == ["3", "4"]
+
+
+def test_generatrix_area_corners_are_areas():
+    from tank_calibration.io.survey import classify_label
+
+    assert classify_label("g3-1") == ("area", None)
+    assert classify_label("g11-4") == ("area", None)
+    assert classify_label("g3-5")[0] == "other"
