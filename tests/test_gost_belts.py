@@ -145,3 +145,21 @@ def test_far_points_do_not_count_as_covered():
     with_radius = sum(s.radius is not None for s in g.sections)
     covered = sum(t.covered for t in ts)
     assert 0 < covered < with_radius
+
+
+def test_scan_areas_cover_missing_sections():
+    from tank_calibration.gost import scan_areas, targets
+
+    wall, seams, hatch = make_belted_tank()
+    keep = np.arctan2(wall[:, 1] - 40.0, wall[:, 0] - 50.0) > 0
+    g = analyse_tank(wall[keep], seams, hatch)
+    areas = scan_areas(g)
+    missing = {t.generatrix for t in targets(g) if not t.covered}
+    assert {a.generatrix for a in areas} == missing
+    for a in areas:
+        loc = g.frame.to_tank(np.array(a.corners))
+        assert np.allclose(loc[:, 1], g.circumference.radius, atol=1e-6)
+        d = (loc[2, 0] - loc[1, 0] + 180.0) % 360.0 - 180.0
+        width = np.radians(abs(d)) * g.circumference.radius
+        assert width == pytest.approx(0.6, abs=0.01)
+        assert loc[:, 2].min() >= 0.0

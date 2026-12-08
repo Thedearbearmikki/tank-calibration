@@ -103,3 +103,62 @@ def coverage_map(geometry: TankGeometry) -> str:
     done = sum(t.covered for t in ts)
     lines.append(f"покрыто {done} из {len(ts)} сечений")
     return "\n".join(lines)
+
+
+@dataclass
+class ScanArea:
+    """
+    A narrow vertical scan area along one generatrix, as 4 wall points in
+    survey coordinates (perimeter order), for MAGNET Field
+    "Scan without image -> 4 points".
+    """
+    generatrix: int
+    corners: List[np.ndarray]
+    names: List[str]
+    h_range: tuple
+    n_horizontal: int
+    n_vertical: int
+
+
+def scan_areas(
+    geometry: TankGeometry,
+    only_missing: bool = True,
+    half_width: float = ARC_TOLERANCE,
+    margin: float = 0.3,
+    v_step: float = 0.25,
+    n_horizontal: int = 3,
+) -> List[ScanArea]:
+    """
+    One area per generatrix that still has sections to shoot: a strip
+    ``2 * half_width`` wide along the wall, from ``margin`` below the
+    lowest to ``margin`` above the highest missing section. The number of
+    points across and up is suggested for a vertical step ``v_step``.
+    """
+    ts = targets(geometry)
+    radius = geometry.circumference.radius
+    top = geometry.levels.seams[-1] if len(geometry.levels.seams) > 1 else geometry.wall[:, 2].max()
+    out = []
+    for g in range(geometry.n_generatrices):
+        mine = [t for t in ts if t.generatrix == g and (not only_missing or not t.covered)]
+        if not mine:
+            continue
+        hs = [geometry.frame.to_tank([t.xyz])[0, 2] for t in mine]
+        h_lo = max(0.05, min(hs) - margin)
+        h_hi = min(top - 0.05, max(hs) + margin)
+        az = mine[0].azimuth
+        d_az = np.degrees(half_width / radius)
+        corners_tank = [
+            (az - d_az, h_lo), (az - d_az, h_hi), (az + d_az, h_hi), (az + d_az, h_lo)
+        ]
+        corners = [
+            geometry.frame.from_tank([a], [radius], [h])[0] for a, h in corners_tank
+        ]
+        out.append(ScanArea(
+            generatrix=g,
+            corners=corners,
+            names=[f"g{g}-{c}" for c in range(1, 5)],
+            h_range=(h_lo, h_hi),
+            n_horizontal=n_horizontal,
+            n_vertical=int(np.ceil((h_hi - h_lo) / v_step)) + 1,
+        ))
+    return out
