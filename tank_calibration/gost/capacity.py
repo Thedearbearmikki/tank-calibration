@@ -20,7 +20,12 @@ What comes from where
 * tilt degree eta from the tank axis (D.31 equivalent);
 * belt volumes (D.52-D.57), hydrostatic correction for the stored liquid
   (D.58, D.59), floating cover (D.44-D.48), internal details, total
-  capacity (D.60) and reduction to 15 or 20 C (D.61, D.62).
+  capacity (D.60) and reduction to 15 or 20 C (D.61, D.62);
+* dead cavity: from a previous table, the volumetric method, or the
+  bottom survey (D.6, see bottom.py). With the bottom survey the volume
+  follows the bottom up to max(h_mp, h_nd) and the belts above it (D.49,
+  D.50), and a separate dead cavity table is made from the touch point
+  to h_mp (16.2.5).
 
 Levels H of the table count from the point where the dip weight touches
 the bottom (b_l above the lowest point of the wall). All lengths are in
@@ -37,6 +42,7 @@ import numpy as np
 from ..geometry.axis import fit_circle_xy_robust
 from ..params import TankParams
 from .belts import TankGeometry
+from .bottom import BottomSurvey
 
 G = 9.8066           # m/s2
 E_STEEL = 2.1e11     # Pa
@@ -69,6 +75,11 @@ class CalibrationTable:
     dead_cavity_volume_m3: float
     reference_temperature_c: int
     float_level_mm: Optional[float] = None
+    unevenness_height_mm: Optional[float] = None
+    dead_cavity_source: str = ""
+    # table of the dead cavity itself, from the touch point to h_mp (16.2.5)
+    dead_cavity_levels_mm: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    dead_cavity_volumes_m3: np.ndarray = field(default_factory=lambda: np.zeros(0))
     warnings: List[str] = field(default_factory=list)
 
     def volume_at(self, level_mm: float) -> float:
@@ -160,8 +171,13 @@ def calibration_table(
     geometry: TankGeometry,
     params: TankParams,
     step_mm: float = 10.0,
+    bottom: Optional[BottomSurvey] = None,
 ) -> CalibrationTable:
-    """Calibration table at the reference temperature, step ``step_mm``."""
+    """
+    Calibration table at the reference temperature, step ``step_mm``.
+    ``bottom`` is the bottom survey, needed when the dead cavity source is
+    "bottom_survey" (D.6, D.49, D.50).
+    """
     warnings: List[str] = list(geometry.warnings)
     n = len(geometry.levels.heights)
     if n == 0:
@@ -176,8 +192,23 @@ def calibration_table(
 
     eta = geometry.tilt.eta
     s = np.sqrt(1 + eta ** 2)
-    b_l = params.touch_point_height_mm or 0.0
-    if params.touch_point_height_mm is None:
+    dc = params.dead_cavity
+    use_bottom = dc.source == "bottom_survey" and bottom is not None
+    if dc.source == "bottom_survey" and bottom is None:
+        warnings.append("мёртвая полость по съёмке днища: файл съёмки не прочитан")
+    if use_bottom:
+        warnings += [f"днище: {m}" for m in bottom.warnings]
+    if params.touch_point_height_mm is not None:
+        b_l = params.touch_point_height_mm
+        if use_bottom and abs(bottom.touch_point_height_mm - b_l) > 3:
+            warnings.append(
+                f"b_л по съёмке днища {bottom.touch_point_height_mm:.0f} мм, в параметрах {b_l:.0f} мм: "
+                "взято из параметров"
+            )
+    elif use_bottom:
+        b_l = bottom.touch_point_height_mm
+    else:
+        b_l = 0.0
         warnings.append("высота точки касания (b_л) не задана: уровни отсчитываются от низа стенки")
 
     # heights and seam levels from the bottom
@@ -218,21 +249,52 @@ def calibration_table(
             inner_circumference_mm=L_in, hydro_dr_mm=dr, diameter_mm=L_c / np.pi,
         ))
 
-    # dead cavity
-    dc = params.dead_cavity
-    if dc.source == "volumetric" and dc.doses and dc.height is not None:
+    # dead cavity. Up to h_top the volume comes from the bottom itself
+    # (D.49, D.50: up to max(h_mp, h_nd)), above it from the belts.
+    h_nd = None
+    mp_levels = np.zeros(0)
+    mp_vols = np.zeros(0)
+    bottom_vol = None
+    if use_bottom:
+        h_mp = bottom.dead_cavity_height_mm
+        if h_mp is None:
+            h_mp = dc.height
+            if h_mp is None:
+                h_mp = 0.0
+                warnings.append("нет среза ПРП (pipe) в съёмке днища и высоты мёртвой полости в параметрах")
+        elif dc.height is not None and abs(dc.height - h_mp) > 1:
+            warnings.append(
+                f"высота мёртвой полости по съёмке днища {h_mp:.0f} мм, в параметрах {dc.height:.0f} мм: "
+                "взята по съёмке"
+            )
+        h_mp = round(h_mp)
+        h_nd = round(bottom.unevenness_height_mm)
+        h_top = max(h_mp, h_nd)
+        det_mp = details_volume(np.array([h_mp]), params, b_l)[0]
+
+        def bottom_vol(lv):
+            return bottom.volume(lv) - det_mp
+
+        V_mp = float(bottom_vol(h_mp))
+        mp_levels = np.arange(0.0, h_mp, step_mm)
+        mp_levels = np.concatenate([mp_levels, [h_mp]]) if h_mp > 0 else np.zeros(0)
+        mp_vols = bottom.volume(mp_levels) - details_volume(mp_levels, params, b_l)
+    elif dc.source == "volumetric" and dc.doses and dc.height is not None:
         lv = [d.level_mm for d in dc.doses]
         vv = [d.volume_m3 for d in dc.doses]
         h_mp = dc.height
         V_mp = float(np.interp(h_mp, lv, vv))
+        mp_levels = np.concatenate([np.arange(max(lv[0], 0.0), h_mp, step_mm), [h_mp]])
+        mp_vols = np.interp(mp_levels, lv, vv)
     elif dc.source == "previous_table" and dc.height is not None and dc.volume_m3 is not None:
         h_mp, V_mp = dc.height, dc.volume_m3
     else:
         h_mp, V_mp = 0.0, 0.0
         warnings.append(
-            "мёртвая полость не задана (или съёмка днища ещё не поддерживается): "
-            "таблица начинается от точки касания с нулевой вместимостью"
+            "мёртвая полость не задана: таблица начинается от точки касания с нулевой вместимостью"
         )
+    if bottom_vol is None:
+        h_top = h_mp
 
     # levels from the touch point
     H_max = tops[-1] - b_l
@@ -242,11 +304,15 @@ def calibration_table(
         levels = np.concatenate([[h_mp], levels])
     z = levels + b_l                        # from the bottom
     z_mp = h_mp + b_l
+    z_top = h_top + b_l
 
-    # geometric volume between the dead cavity and each level
-    V = np.full_like(levels, V_mp, dtype=float)
+    # geometric volume: the bottom part up to h_top, the belts above it
+    if bottom_vol is None:
+        V = np.full_like(levels, V_mp, dtype=float)
+    else:
+        V = bottom_vol(np.minimum(levels, h_top))
     for bc in belts:
-        lo = np.maximum(bc.bottom_mm, z_mp)
+        lo = np.maximum(bc.bottom_mm, z_top)
         hi = np.minimum(bc.bottom_mm + bc.height_mm, z)
         V += np.pi * bc.diameter_mm ** 2 * s / 4e9 * np.clip(hi - lo, 0.0, None)
 
@@ -290,8 +356,12 @@ def calibration_table(
         t = t_ref
     # the dead cavity from a previous table is already at the reference
     # temperature; only the capacity measured now is reduced
-    V = V_mp + (V - V_mp) / (1 + 2 * ALPHA_STEEL * (t - t_ref))
-    V = np.round(V, 3)
+    k_t = 1 + 2 * ALPHA_STEEL * (t - t_ref)
+    V_fixed = V_mp if dc.source == "previous_table" and not use_bottom else 0.0
+    V = np.round(V_fixed + (V - V_fixed) / k_t, 3)
+    if len(mp_vols):
+        mp_vols = np.round(mp_vols / k_t, 3)
+        V_mp = float(mp_vols[-1])
 
     # capacity per mm in each belt (from the table itself)
     for bc in belts:
@@ -309,5 +379,7 @@ def calibration_table(
         levels_mm=levels, volumes_m3=V, belts=belts,
         outer_circumference_mm=L_n, circumference_source=src, eta=eta,
         touch_point_mm=b_l, dead_cavity_height_mm=h_mp, dead_cavity_volume_m3=V_mp,
-        reference_temperature_c=t_ref, float_level_mm=H_float, warnings=warnings,
+        reference_temperature_c=t_ref, float_level_mm=H_float,
+        unevenness_height_mm=h_nd, dead_cavity_source=dc.source if (use_bottom or V_mp) else "",
+        dead_cavity_levels_mm=mp_levels, dead_cavity_volumes_m3=mp_vols, warnings=warnings,
     )

@@ -7,7 +7,9 @@ Usage (from the repository root):
 Parameter errors stop the calculation; --force builds the table anyway
 (for trials only).
 
-The survey is taken from "tank.survey" in the parameter file. Writes
+The survey is taken from "tank.survey" in the parameter file, the bottom
+survey from "dead_cavity.bottom_survey" when the dead cavity source is
+"bottom_survey". Writes
 out/tables/<date>_tank-<N>.xlsx (level - capacity only, for level gauge
 software) and .csv, and prints the belt summary.
 """
@@ -18,6 +20,7 @@ from pathlib import Path
 from tank_calibration import params as tp
 from tank_calibration.io.survey import read_survey
 from tank_calibration.gost import analyse_tank, calibration_table
+from tank_calibration.gost.bottom import read_bottom
 from tank_calibration.gost.export import summary, write_level_volume_csv, write_level_volume_xlsx
 from scripts.gost_belts import _xyz, plane_a_point
 
@@ -43,7 +46,10 @@ def main(path: str = "", *args) -> None:
         tank.wall, _xyz(tank.features.get("belt", [])), plane_a_point(tank),
         _xyz(tank.features.get("circ", [])), capacity_m3=p.tank.nominal_capacity_m3,
     )
-    table = calibration_table(g, p, step_mm=step)
+    bottom = None
+    if p.dead_cavity.source == "bottom_survey" and p.dead_cavity.bottom_survey:
+        bottom = read_bottom(p.dead_cavity.bottom_survey, capacity_m3=p.tank.nominal_capacity_m3)
+    table = calibration_table(g, p, step_mm=step, bottom=bottom)
     print(summary(table))
     for m in table.warnings:
         print(f"  ! {m}")

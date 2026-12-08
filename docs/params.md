@@ -35,7 +35,7 @@ python -m scripts.tank_params check data/params/<объект>/<файл>.json  
 | `dead_cavity.source` | `previous_table`, `bottom_survey` или `volumetric` | от источника зависят обязательные поля |
 | `dead_cavity.height_mm`, `volume_m3` | высота и вместимость мёртвой полости | обязательны при `previous_table` |
 | `dead_cavity.height_measurements_mm` | измерения высоты (срез ПРП/ПРУ) | расхождение ≤ 1 мм (11.5.2) |
-| `dead_cavity.bottom_survey` | файл нивелировки днища | обязателен при `bottom_survey` |
+| `dead_cavity.bottom_survey` | файл съёмки днища, путь от корня репозитория (`data/bottom/<site>/<date>_tank-<N>_bottom.txt`, см. [bottom_survey.md](bottom_survey.md)) | обязателен при `bottom_survey`; высота мёртвой полости и b_л берутся из него, если не заданы вручную |
 | `dead_cavity.doses[]` | дозы объёмного метода: `level_mm`, `volume_m3`, `temperature_c` | не менее 2, уровни возрастают |
 | `internal_details[]` | внутренние детали: `name`, `volume_m3`, `h_from_mm`, `h_to_mm` | верх не ниже низа |
 | `floating_cover` | масса, диаметр, диаметры отверстий, нижнее положение, опоры, высота газового пространства | масса, диаметр и нижнее положение обязательны; газовое пространство — 2 измерения, расхождение ≤ 1 мм |
