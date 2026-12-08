@@ -255,8 +255,8 @@ def check(p: TankParams) -> CheckResult:
         if len(c.measurements_mm) < 2:
             e("длину окружности рулеткой измеряют не менее двух раз")
         else:
-            l1, l2 = c.measurements_mm[:2]
-            rel = abs(l1 - l2) / ((l1 + l2) / 2) * 100
+            m = c.measurements_mm
+            rel = _spread(m) / (sum(m) / len(m)) * 100
             if rel > 0.01:
                 e(f"длина окружности: расхождение {rel:.4f} % больше 0,01 %")
     elif c.detour_corrections_mm:
@@ -320,7 +320,7 @@ def check(p: TankParams) -> CheckResult:
                 if getattr(fc, name) is None:
                     e(f"плавающее покрытие: не задано {name}")
             g = fc.gas_space_measurements_mm
-            if len(g) == 1:
+            if len(g) < 2:
                 e("высоту газового пространства измеряют не менее двух раз (ГОСТ 8.570, 9.1.13)")
             elif len(g) >= 2 and _spread(g) > 1.0:
                 e("высота газового пространства: расхождение больше 1 мм")
