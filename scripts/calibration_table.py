@@ -11,7 +11,8 @@ The survey is taken from "tank.survey" in the parameter file, the bottom
 survey from "dead_cavity.bottom_survey" when the dead cavity source is
 "bottom_survey". Writes
 out/tables/<date>_tank-<N>.xlsx (level - capacity only, for level gauge
-software) and .csv, and prints the belt summary.
+software) and .csv, <stem>_u.csv with the capacity uncertainty at each
+level (appendix I), and prints the belt summary.
 """
 
 import sys
@@ -21,7 +22,11 @@ from tank_calibration import params as tp
 from tank_calibration.io.survey import read_survey
 from tank_calibration.gost import analyse_tank, calibration_table
 from tank_calibration.gost.bottom import read_bottom
-from tank_calibration.gost.export import summary, write_level_volume_csv, write_level_volume_xlsx
+from tank_calibration.gost.export import (
+    summary, uncertainty_summary, write_level_volume_csv, write_level_volume_xlsx,
+    write_uncertainty_csv,
+)
+from tank_calibration.gost.uncertainty import capacity_uncertainty
 from scripts.gost_belts import _xyz, plane_a_point
 
 
@@ -50,14 +55,17 @@ def main(path: str = "", *args) -> None:
     if p.dead_cavity.source == "bottom_survey" and p.dead_cavity.bottom_survey:
         bottom = read_bottom(p.dead_cavity.bottom_survey, capacity_m3=p.tank.nominal_capacity_m3)
     table = calibration_table(g, p, step_mm=step, bottom=bottom)
+    unc = capacity_uncertainty(table, g, p, bottom=bottom)
     print(summary(table))
-    for m in table.warnings:
+    print(uncertainty_summary(table, unc))
+    for m in table.warnings + unc.warnings:
         print(f"  ! {m}")
     stem = Path(path).stem
     out = Path("out/tables")
     write_level_volume_xlsx(table, out / f"{stem}.xlsx")
     write_level_volume_csv(table, out / f"{stem}.csv")
-    print(f"-> {out / (stem + '.xlsx')}, {out / (stem + '.csv')}")
+    write_uncertainty_csv(table, unc, out / f"{stem}_u.csv")
+    print(f"-> {out / (stem + '.xlsx')}, {out / (stem + '.csv')}, {out / (stem + '_u.csv')}")
 
 
 if __name__ == "__main__":
