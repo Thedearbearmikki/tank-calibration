@@ -29,6 +29,8 @@ pip install -r requirements.txt
 python -m pytest -q
 python -m scripts.process_scan data/scan.csv
 python -m scripts.process_survey data/scans
+python -m scripts.gost_belts data/scans            # belts, circumference, tilt by GOST
+python -m scripts.gost_belts <survey.txt> --tables  # CSV tables into out/
 ```
 
 ## Processing pipeline (current)
@@ -40,6 +42,11 @@ python -m scripts.process_survey data/scans
    from outliers (stairs, roof, nearby objects); real wall deviations up
    to `min_tolerance` (5 cm by default) are kept
 3. `geometry` - tank axis, tank frame, tilt, cylinder fit, radius profile
+4. `gost.analyse_tank` - what GOST R 8.996 section 13 measures by hand,
+   derived from the scan: belt heights from seam points, generatrices by
+   table 7 from plane A (hatch), radii at the GOST sections, belt 1
+   circumference, tilt and equivalent chime heights from the axis
+   (see docs/requirements.md)
 
 ## Project status
 🚧 Work in progress
