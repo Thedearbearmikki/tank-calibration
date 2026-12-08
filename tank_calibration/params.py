@@ -139,6 +139,9 @@ class Liquid:
 class TankParams:
     tank: TankInfo = field(default_factory=TankInfo)
     base_height_measurements_mm: List[float] = field(default_factory=list)
+    # b_л: height of the point where the dip weight touches the bottom,
+    # above the lowest point of the wall (table levels count from it)
+    touch_point_height_mm: Optional[float] = None
     circumference_tape: TapeCircumference = field(default_factory=TapeCircumference)
     belts: List[Belt] = field(default_factory=list)
     wall_temperature_c: Optional[float] = None
@@ -249,14 +252,18 @@ def check(p: TankParams) -> CheckResult:
     elif _spread(bh) > 2.0:
         e(f"базовая высота: расхождение {_spread(bh):.1f} мм больше 2 мм")
 
+    if p.touch_point_height_mm is None:
+        w("не задана высота точки касания днища грузом рулетки (b_л): уровни таблицы "
+          "будут отсчитываться от низа стенки")
+
     # tape circumference: twice, within 0.01 % (8.996 13.3.13)
     c = p.circumference_tape
     if c.measurements_mm:
         if len(c.measurements_mm) < 2:
             e("длину окружности рулеткой измеряют не менее двух раз")
         else:
-            l1, l2 = c.measurements_mm[:2]
-            rel = abs(l1 - l2) / ((l1 + l2) / 2) * 100
+            m = c.measurements_mm
+            rel = _spread(m) / (sum(m) / len(m)) * 100
             if rel > 0.01:
                 e(f"длина окружности: расхождение {rel:.4f} % больше 0,01 %")
     elif c.detour_corrections_mm:
@@ -320,7 +327,7 @@ def check(p: TankParams) -> CheckResult:
                 if getattr(fc, name) is None:
                     e(f"плавающее покрытие: не задано {name}")
             g = fc.gas_space_measurements_mm
-            if len(g) == 1:
+            if len(g) < 2:
                 e("высоту газового пространства измеряют не менее двух раз (ГОСТ 8.570, 9.1.13)")
             elif len(g) >= 2 and _spread(g) > 1.0:
                 e("высота газового пространства: расхождение больше 1 мм")

@@ -34,6 +34,7 @@ python -m scripts.gost_belts <survey.txt> --tables  # CSV tables into out/
 python -m scripts.check_coverage <survey.txt>        # GOST sections without points + aiming points (docs/field_coverage.md)
 python -m scripts.tank_params new <survey.txt>      # parameter file to fill in (docs/params.md)
 python -m scripts.tank_params check <params.json>   # check it against GOST
+python -m scripts.calibration_table <params.json>   # capacity by GOST R 8.996 app. D, level-capacity xlsx (docs/calculation.md)
 ```
 
 ## Processing pipeline (current)

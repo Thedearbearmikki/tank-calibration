@@ -1,5 +1,6 @@
 """Quantities that GOST R 8.996-2020 / GOST 8.570-2000 ask to measure."""
 
+from .capacity import CalibrationTable, calibration_table
 from .coverage import ScanArea, Target, coverage_map, scan_areas, targets
 from .belts import (
     TankGeometry,
@@ -9,6 +10,8 @@ from .belts import (
 )
 
 __all__ = [
+    "CalibrationTable",
+    "calibration_table",
     "ScanArea",
     "Target",
     "scan_areas",

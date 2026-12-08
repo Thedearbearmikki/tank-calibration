@@ -10,6 +10,7 @@ def filled():
     p.tank.id = "12"
     p.tank.nominal_capacity_m3 = 5000
     p.base_height_measurements_mm = [15120.0, 15121.0]
+    p.touch_point_height_mm = 0.0
     p.belts = [
         tp.Belt(number=i, thickness_mm=t) for i, t in enumerate([10, 9, 8, 7, 6], 1)
     ]
@@ -61,6 +62,8 @@ def test_tape_circumference():
     p = filled()
     p.circumference_tape.measurements_mm = [73500.0, 73509.0]   # 0.012 %
     assert any("0,01 %" in e for e in tp.check(p).errors)
+    p.circumference_tape.measurements_mm = [73500.0, 73500.0, 74000.0]
+    assert any("0,01 %" in e for e in tp.check(p).errors)
     p.circumference_tape.measurements_mm = [73500.0, 73504.0]
     p.circumference_tape.detour_corrections_mm = [3.0, 2.0]
     assert tp.check(p).ok
@@ -82,8 +85,9 @@ def test_pontoon_needs_cover():
     p = filled()
     p.tank.type = "pontoon"
     assert any("floating_cover" in e for e in tp.check(p).errors)
-    p.floating_cover = tp.FloatingCover(mass_kg=8000, diameter_mm=22800, lower_position_mm=1800,
-                                        gas_space_measurements_mm=[300.0, 302.0])
+    p.floating_cover = tp.FloatingCover(mass_kg=8000, diameter_mm=22800, lower_position_mm=1800)
+    assert any("газового" in e for e in tp.check(p).errors)
+    p.floating_cover.gas_space_measurements_mm = [300.0, 302.0]
     assert any("газового" in e for e in tp.check(p).errors)
     p.floating_cover.gas_space_measurements_mm = [300.0, 300.5]
     assert tp.check(p).ok
