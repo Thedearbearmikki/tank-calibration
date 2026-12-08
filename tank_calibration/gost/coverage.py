@@ -29,7 +29,7 @@ _KIND = {"circ": "c", "lower": "l", "upper": "u"}
 @dataclass
 class Target:
     """A GOST section on a generatrix, on the wall in survey coordinates."""
-    name: str          # t<generatrix>-<belt><c|l|u>, e.g. t3-2l
+    name: str          # t<N>-g<generatrix>-<belt><c|l|u>, e.g. t7-g3-2l
     generatrix: int
     azimuth: float
     belt: int
@@ -53,7 +53,11 @@ def _measured(wall_tank, azimuth, h, h_range, radius,
     return bool(near.any())
 
 
-def targets(geometry: TankGeometry) -> List[Target]:
+def _prefix(tank) -> str:
+    return f"{tank}-" if tank and str(tank)[0].isdigit() else ""
+
+
+def targets(geometry: TankGeometry, tank: str = None) -> List[Target]:
     """
     All GOST sections of the tank as points on the wall. A section counts
     as covered only if a wall point lies within 300 mm of the generatrix
@@ -69,7 +73,7 @@ def targets(geometry: TankGeometry) -> List[Target]:
         r = s.radius if s.radius is not None else radius
         xyz = geometry.frame.from_tank([s.azimuth], [r], [s.h])[0]
         out.append(Target(
-            name=f"t{s.generatrix}-{s.belt}{_KIND[s.section]}",
+            name=f"t{_prefix(tank)}g{s.generatrix}-{s.belt}{_KIND[s.section]}",
             generatrix=s.generatrix,
             azimuth=s.azimuth,
             belt=s.belt,
@@ -127,12 +131,15 @@ def scan_areas(
     margin: float = 0.3,
     v_step: float = 0.25,
     n_horizontal: int = 3,
+    tank: str = None,
 ) -> List[ScanArea]:
     """
     One area per generatrix that still has sections to shoot: a strip
     ``2 * half_width`` wide along the wall, from ``margin`` below the
     lowest to ``margin`` above the highest missing section. The number of
     points across and up is suggested for a vertical step ``v_step``.
+    Corner names a<N>-g<k>-<1..4> carry the tank number, so several tanks
+    can share one instrument project.
     """
     ts = targets(geometry)
     radius = geometry.circumference.radius
@@ -156,7 +163,7 @@ def scan_areas(
         out.append(ScanArea(
             generatrix=g,
             corners=corners,
-            names=[f"g{g}-{c}" for c in range(1, 5)],
+            names=[f"a{_prefix(tank)}g{g}-{c}" for c in range(1, 5)],
             h_range=(h_lo, h_hi),
             n_horizontal=n_horizontal,
             n_vertical=int(np.ceil((h_hi - h_lo) / v_step)) + 1,

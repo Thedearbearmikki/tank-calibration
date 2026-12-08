@@ -6,6 +6,7 @@ Prints, for every tank, a map of generatrices x sections ('+' shot,
 
 * tank-<N>_targets.txt - missing sections as ``name,x,y,z`` (same order
   as the survey, N,E,Z), to stake out / turn the instrument to;
+* all_areas.txt - the same for all tanks of a group survey in one file;
 * tank-<N>_areas.txt - 4 corner points of a narrow scan area along each
   generatrix that still has missing sections, for MAGNET Field
   "Scan without image -> 4 points" (see docs/field_coverage.md).
@@ -36,6 +37,7 @@ def main(*args) -> None:
     paths = [a for a in args if not a.startswith("--")]
     for path in map(Path, paths):
         survey = read_survey(path)
+        all_areas = []
         for t in survey.tanks:
             try:
                 g = analyse_tank(
@@ -57,23 +59,32 @@ def main(*args) -> None:
             name = t.name.replace("?", "x")
             f = out / f"tank-{name}_targets.txt"
             with open(f, "w", encoding="utf-8") as fh:
-                for tg in targets(g):
+                for tg in targets(g, tank=t.name):
                     if write_all or not tg.covered:
                         x, y, z = tg.xyz
                         fh.write(f"{tg.name},{x:.3f},{y:.3f},{z:.3f}\n")
             print(f"  -> {f}")
-            areas = scan_areas(g, only_missing=not write_all)
+            areas = scan_areas(g, only_missing=not write_all, tank=t.name)
             fa = out / f"tank-{name}_areas.txt"
             with open(fa, "w", encoding="utf-8") as fh:
                 for a in areas:
                     for n, (x, y, z) in zip(a.names, a.corners):
                         fh.write(f"{n},{x:.3f},{y:.3f},{z:.3f}\n")
             for a in areas:
+                all_areas.append(a)
                 print(
-                    f"  область g{a.generatrix}: h {a.h_range[0]:.2f}-{a.h_range[1]:.2f} м, "
+                    f"  область {a.names[0][:-2]}: h {a.h_range[0]:.2f}-{a.h_range[1]:.2f} м, "
                     f"точек по горизонтали {a.n_horizontal}, по вертикали {a.n_vertical}"
                 )
             print(f"  -> {fa}")
+        if len(survey.tanks) > 1 and all_areas:
+            # one file for the whole group project
+            fall = Path("out") / path.stem / "all_areas.txt"
+            with open(fall, "w", encoding="utf-8") as fh:
+                for a in all_areas:
+                    for n, (x, y, z) in zip(a.names, a.corners):
+                        fh.write(f"{n},{x:.3f},{y:.3f},{z:.3f}\n")
+            print(f"{path}: области всех резервуаров -> {fall}")
 
 
 if __name__ == "__main__":
