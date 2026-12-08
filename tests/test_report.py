@@ -91,3 +91,33 @@ def test_pdf(calc, tmp_path):
     doc = all_documents(calc)["журнал"]
     assert write_pdf([doc], tmp_path / "j.pdf")
     assert (tmp_path / "j.pdf").read_bytes()[:4] == b"%PDF"
+
+
+def test_documents_8570(calc, tmp_path):
+    from tank_calibration.report import documents_8570
+    from tank_calibration.report.gost8570 import deviations_nsv
+    docs = documents_8570(calc)
+    assert set(docs) == {"протокол", "градуировочная_таблица", "журнал", "акт_базовой_высоты"}
+    caps = [b.caption for b in docs["протокол"].blocks if isinstance(b, Table)]
+    for want in ("Б.1", "Б.2", "Б.3", "Б.4", "Б.5", "Б.6", "Б.8", "Б.9", "Б.10", "Б.11", "Б.13", "Б.14"):
+        assert any(c.startswith(f"Таблица {want} ") for c in caps), want
+    nsv = deviations_nsv(calc.geometry)
+    assert any(any(k.endswith("с") for k in row) for row in nsv.values())
+    jt = [b for b in docs["журнал"].blocks if isinstance(b, Table)]
+    d4 = next(b for b in jt if b.caption == "Таблица Д.4")
+    assert len(d4.rows) == len(calc.table.levels_mm)
+    act = docs["акт_базовой_высоты"]
+    text = " ".join(b.text for b in act.blocks if hasattr(b, "text"))
+    assert "корректировка градуировочной таблицы не требуется" in text
+    write_docx(list(docs.values()), tmp_path / "d.docx")
+    write_xlsx(list(docs.values()), tmp_path / "d.xlsx")
+
+
+def test_dispatch_by_standard(calc):
+    from tank_calibration.report import all_documents as docs
+    calc.params.tank.standard = "8.570"
+    try:
+        caps = [b.caption for b in docs(calc)["журнал"].blocks if isinstance(b, Table)]
+        assert "Таблица Д.1" in caps
+    finally:
+        calc.params.tank.standard = "8.996"
