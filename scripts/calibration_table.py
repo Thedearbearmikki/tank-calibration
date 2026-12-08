@@ -2,7 +2,10 @@
 Calibration table of a tank from its survey and parameter file.
 
 Usage (from the repository root):
-    python -m scripts.calibration_table data/params/<site>/<date>_tank-<N>.json [--step 10]
+    python -m scripts.calibration_table data/params/<site>/<date>_tank-<N>.json [--step 10] [--force]
+
+Parameter errors stop the calculation; --force builds the table anyway
+(for trials only).
 
 The survey is taken from "tank.survey" in the parameter file. Writes
 out/tables/<date>_tank-<N>.xlsx (level - capacity only, for level gauge
@@ -28,6 +31,10 @@ def main(path: str = "", *args) -> None:
     chk = tp.check(p)
     for m in chk.errors:
         print(f"  ✗ {m}")
+    for m in chk.warnings:
+        print(f"  ! {m}")
+    if not chk.ok and "--force" not in args:
+        sys.exit("в параметрах есть ошибки: таблица не строится (--force, чтобы построить всё равно)")
     survey = read_survey(p.tank.survey)
     tank = next((t for t in survey.tanks if t.name.replace("?", "x") == p.tank.id), None)
     if tank is None:

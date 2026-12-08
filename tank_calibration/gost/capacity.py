@@ -120,7 +120,8 @@ def hydro_correction(levels_mm, tops_mm, heights, thicknesses, D1, eta, rho) -> 
     """
     D.58, D.59: capacity increase by the stored liquid, computed at belt
     tops and interpolated linearly inside belts. Levels and tops count
-    from the bottom.
+    from the bottom. As printed in D.58, at the top of belt k the upper
+    belts are summed for n = 2..k-1 (the filled belt k itself is not).
     """
     if not rho:
         return np.zeros_like(levels_mm, dtype=float)
@@ -176,6 +177,8 @@ def calibration_table(
     eta = geometry.tilt.eta
     s = np.sqrt(1 + eta ** 2)
     b_l = params.touch_point_height_mm or 0.0
+    if params.touch_point_height_mm is None:
+        warnings.append("высота точки касания (b_л) не задана: уровни отсчитываются от низа стенки")
 
     # heights and seam levels from the bottom
     raw = list(np.asarray(geometry.levels.heights) * 1000.0)
