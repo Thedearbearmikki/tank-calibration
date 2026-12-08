@@ -136,6 +136,34 @@ class Liquid:
 
 
 @dataclass
+class Accuracy:
+    """
+    Accuracy of instruments and inputs (GOST R 8.996 table I.1). The
+    defaults are the values the standard prescribes or typical ones for a
+    3" total station; check the distance and angle figures against the
+    type description of the instrument actually used.
+    """
+    distance_U_mm: float = 2.0          # U(l), constant part
+    distance_U_ppm: float = 2.0         # U(l), part proportional to distance
+    angle_U_arcsec: float = 3.0         # U(theta)
+    vertical_axis_arcsec: float = 2.0   # e(theta_0)
+    sight_distance_m: float = 30.0      # typical distance from station to wall
+    display_mm: float = 1.0             # e2, reading the display
+    tape_class: int = 2                 # tape accuracy class, GOST 7502
+    tape_length_m: float = 50.0         # for the number of layings S
+    tape_division_mm: float = 1.0       # e
+    thickness_U_mm: float = 0.2         # U(delta) of the wall
+    paint_U_mm: float = 0.1             # U(delta) of paint and of coating each
+    density_U_kg_m3: float = 1.0        # U(rho)
+    wall_temperature_e_c: float = 5.0   # e(t)
+    wall_temperature_spread_c: float = 0.0  # t_max - t_min over the wall at calibration
+    alpha_e: float = 2e-6               # e(alpha)
+    modulus_e_pa: float = 5e9           # e(E); printed as 5*10^-9 N/m2, see docs/uncertainty.md
+    detail_U_m3: float = 0.025          # per internal detail
+    coverage_k: float = 2.0
+
+
+@dataclass
 class TankParams:
     tank: TankInfo = field(default_factory=TankInfo)
     base_height_measurements_mm: List[float] = field(default_factory=list)
@@ -149,6 +177,7 @@ class TankParams:
     dead_cavity: DeadCavity = field(default_factory=DeadCavity)
     internal_details: List[InternalDetail] = field(default_factory=list)
     floating_cover: Optional[FloatingCover] = None
+    accuracy: Accuracy = field(default_factory=Accuracy)
     notes: str = ""
 
     # ---- derived values ----
@@ -318,6 +347,8 @@ def check(p: TankParams) -> CheckResult:
         lv = [x.level_mm for x in d.doses]
         if any(b <= a for a, b in zip(lv, lv[1:])):
             e("таблица доз: уровни должны возрастать")
+        if lv and lv[0] > 0:
+            w(f"таблица доз начинается с {lv[0]:.0f} мм: ниже первой дозы таблица не строится")
 
     # floating cover by tank type
     fc = p.floating_cover

@@ -227,3 +227,41 @@ def bottom_from_points(by_radius, touch, pipe, capacity_m3=None, unknown=()) -> 
         radii=radii, azimuths_deg=az, touch_mm=touch, pipe_mm=pipe,
         wall_radius_mm=float(R), labels=labels, warnings=warnings,
     )
+
+
+def bottom_volume_uncertainty(b: BottomSurvey, level_mm, u_l: float, u_phi: float,
+                              u_h_level: float) -> np.ndarray:
+    """
+    Standard uncertainty (m3) of the bottom volume below the level(s),
+    after I.44-I.54: u(Z) = u(l)/sqrt(6) for each point, u(r) = u(l),
+    u(dphi) = sqrt(2)*u(phi); sectors are summed in quadrature (the
+    factor 1/(8N) printed in I.54 is not applied, see docs/uncertainty.md).
+    ``u_h_level`` is the uncertainty of the level itself (h_mp), common to
+    all sectors; 0 for the levels of a table, which are exact by definition.
+    """
+    lv = np.atleast_1d(np.asarray(level_mm, dtype=float))
+    var = np.zeros_like(lv)
+    wet_area = np.zeros_like(lv)
+    u_z = u_l / np.sqrt(6.0)
+    for m in range(len(b.radii)):
+        a, c = b.radii[m - 1], b.radii[m]
+        za, zc = b.z(m - 1), b.z(m)
+        dphi = np.radians((b.azimuths_deg[m] - b.azimuths_deg[m - 1]) % 360.0)
+        r = (np.hypot(a[:, 0], a[:, 1]) + np.hypot(c[:, 0], c[:, 1])) / 2
+        for i in range(len(r)):
+            r0 = r[i - 1] if i else 0.0
+            S = dphi / 2 * (r[i] ** 2 - r0 ** 2)
+            u_S = np.sqrt((S / dphi * np.sqrt(2) * u_phi) ** 2
+                          + (dphi * r[i] * u_l) ** 2 + (dphi * r0 * u_l if i else 0.0) ** 2)
+            if i:
+                zm, nz = (za[i - 1] + za[i] + zc[i - 1] + zc[i]) / 4, 4
+            else:
+                zm, nz = (za[0] + zc[0]) / 2, 2
+            h = np.clip(lv - zm, 0.0, None)
+            u_h = u_z / np.sqrt(nz)          # mean of nz corner heights
+            wet = h > 0
+            var += np.where(wet, (1e-9 * u_S * h) ** 2 + (1e-9 * S * u_h) ** 2, 0.0)
+            wet_area += np.where(wet, S, 0.0)
+    # the level error is common to all sectors
+    out = np.sqrt(var + (1e-9 * wet_area * u_h_level) ** 2)
+    return out if np.ndim(level_mm) else out[0]

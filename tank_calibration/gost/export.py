@@ -76,3 +76,35 @@ def summary(table: CalibrationTable) -> str:
         f"(приведена к {t.reference_temperature_c} °С)"
     )
     return "\n".join(lines)
+
+
+def write_uncertainty_csv(table: CalibrationTable, unc, path) -> None:
+    """Level, capacity, standard and expanded uncertainty (I.76) for the protocol."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["level_mm", "volume_m3", "u_m3", f"U_m3_k{unc.k:g}", "U_pct"])
+        for h, v, u, U, r in zip(table.levels_mm, table.volumes_m3, unc.u_m3, unc.U_m3, unc.rel_pct):
+            w.writerow([round(float(h)), f"{float(v):.3f}", f"{float(u):.3f}",
+                        f"{float(U):.3f}", f"{float(r):.4f}"])
+
+
+def uncertainty_summary(table: CalibrationTable, unc) -> str:
+    i = unc.inputs
+    lines = [
+        f"Неопределённость (прил. И, k = {unc.k:g}):",
+        f"  u(l) = {i['u_l_mm']:.2f} мм, u(φ) = {np.degrees(i['u_phi_rad']) * 3600:.1f}\", "
+        f"u(Lн) = {i['u_L_mm']:.1f} мм, u(D1) = {i['u_D1_mm']:.2f} мм, u(η) = {i['u_eta']:.6f}",
+    ]
+    if i.get("u_dead_cavity_m3"):
+        lines.append(f"  u(Vмп) = {i['u_dead_cavity_m3']:.3f} м³")
+    top = len(table.levels_mm) - 1
+    for frac in (0.0, 0.25, 0.5, 1.0):
+        j = int(round(frac * top))
+        lines.append(
+            f"  {table.levels_mm[j]:7.0f} мм: V = {table.volumes_m3[j]:10.3f} м³, "
+            f"U = {unc.U_m3[j]:.3f} м³ ({unc.rel_pct[j]:.3f} %)"
+        )
+    if unc.limit_pct is not None:
+        lines.append(f"  допускается по 6.1.2: {unc.limit_pct:.2f} %")
+    return "\n".join(lines)
