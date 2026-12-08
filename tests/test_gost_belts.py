@@ -132,3 +132,16 @@ def test_nominal_belts_without_seams():
     assert len(g.levels.heights) == 8
     assert np.allclose(g.levels.heights, 1.5)
     assert any("пояса приняты" in w for w in g.warnings)
+
+
+def test_far_points_do_not_count_as_covered():
+    from tank_calibration.gost import targets
+
+    # columns 1.3 m apart, like the tachymeter scans: radii are estimated
+    # between columns, but only sections near a column count as shot
+    wall, seams, hatch = make_belted_tank(spacing=1.3, tilt_deg=0.0)
+    g = analyse_tank(wall, seams, hatch)
+    ts = targets(g)
+    with_radius = sum(s.radius is not None for s in g.sections)
+    covered = sum(t.covered for t in ts)
+    assert 0 < covered < with_radius
