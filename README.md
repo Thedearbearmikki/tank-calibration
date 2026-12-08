@@ -13,7 +13,11 @@ and generating calibration tables according to:
 - Volume calculation and calibration table generation
 
 ## Input data
-- Point cloud (XYZ)
+- Tachymeter survey (Topcon GT-503, robotic scanning mode): `label,x,y,z`,
+  one or several tanks in a closed coordinate system. Point naming:
+  [docs/naming.md](docs/naming.md)
+- Real surveys for development and tests: `data/scans/<site>/<date>_tank-<numbers>.txt`
+  (`data/scans/mapping.csv` maps them to the original file names)
 
 ## Output data
 - Calibration table (volume vs level)
@@ -24,10 +28,14 @@ and generating calibration tables according to:
 pip install -r requirements.txt
 python -m pytest -q
 python -m scripts.process_scan data/scan.csv
+python -m scripts.process_survey data/scans
 ```
 
 ## Processing pipeline (current)
-1. `io.read_scan` - read `label,x,y,z`, drop service points (letter labels)
+1. `io.survey.read_survey` - classify labels (current and old naming),
+   group wall points by scan areas, find tank walls in plan (RANSAC circles),
+   assign areas to tanks, attach belts, hatch, base height, pipe points
+   (`io.read_scan` - simple reader for a single-tank file)
 2. `filtering.filter_tank_points` - iterative separation of wall points
    from outliers (stairs, roof, nearby objects); real wall deviations up
    to `min_tolerance` (5 cm by default) are kept
