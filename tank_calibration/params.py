@@ -139,6 +139,9 @@ class Liquid:
 class TankParams:
     tank: TankInfo = field(default_factory=TankInfo)
     base_height_measurements_mm: List[float] = field(default_factory=list)
+    # b_л: height of the point where the dip weight touches the bottom,
+    # above the lowest point of the wall (table levels count from it)
+    touch_point_height_mm: Optional[float] = None
     circumference_tape: TapeCircumference = field(default_factory=TapeCircumference)
     belts: List[Belt] = field(default_factory=list)
     wall_temperature_c: Optional[float] = None
@@ -248,6 +251,10 @@ def check(p: TankParams) -> CheckResult:
         e("базовую высоту измеряют не менее двух раз")
     elif _spread(bh) > 2.0:
         e(f"базовая высота: расхождение {_spread(bh):.1f} мм больше 2 мм")
+
+    if p.touch_point_height_mm is None:
+        w("не задана высота точки касания днища грузом рулетки (b_л): уровни таблицы "
+          "будут отсчитываться от низа стенки")
 
     # tape circumference: twice, within 0.01 % (8.996 13.3.13)
     c = p.circumference_tape

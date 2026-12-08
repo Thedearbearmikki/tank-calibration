@@ -10,6 +10,7 @@ def filled():
     p.tank.id = "12"
     p.tank.nominal_capacity_m3 = 5000
     p.base_height_measurements_mm = [15120.0, 15121.0]
+    p.touch_point_height_mm = 0.0
     p.belts = [
         tp.Belt(number=i, thickness_mm=t) for i, t in enumerate([10, 9, 8, 7, 6], 1)
     ]
