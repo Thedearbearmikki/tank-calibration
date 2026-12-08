@@ -43,11 +43,14 @@ def rotation_matrix_from_vectors(
 
     cross = np.cross(v_from, v_to)
     dot = np.dot(v_from, v_to)
+    s = np.linalg.norm(cross)
 
-    if np.isclose(dot, 1.0):
+    # np.isclose(dot, 1) would treat tilts below ~0.25 deg as none, so
+    # the test is on the sine of the angle with a tight tolerance
+    if s < 1e-12 and dot > 0:
         return np.eye(3)
 
-    if np.isclose(dot, -1.0):
+    if s < 1e-12:
         # 180-degree rotation: choose arbitrary orthogonal axis
         axis = np.array([1.0, 0.0, 0.0])
         if np.allclose(v_from, axis):
@@ -57,7 +60,6 @@ def rotation_matrix_from_vectors(
 
         return rotation_matrix_axis_angle(axis, np.pi)
 
-    s = np.linalg.norm(cross)
     k = np.array([
         [0, -cross[2], cross[1]],
         [cross[2], 0, -cross[0]],

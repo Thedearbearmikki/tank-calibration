@@ -28,3 +28,13 @@ def test_axis_points_up():
     points, _, _ = make_tank(tilt_deg=0.0)
     axis = compute_tank_axis(points)
     assert axis.direction[2] > 0
+
+
+def test_rotation_handles_tiny_tilt():
+    import numpy as np
+    from tank_calibration.geometry.transform import rotation_matrix_from_vectors
+
+    d = np.array([0.0012, 0.0033, 1.0])
+    d /= np.linalg.norm(d)
+    R = rotation_matrix_from_vectors(d, np.array([0.0, 0.0, 1.0]))
+    assert np.allclose(R @ d, [0.0, 0.0, 1.0], atol=1e-12)
