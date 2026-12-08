@@ -174,9 +174,9 @@ def filter_tank_points(
     points: np.ndarray,
     k: float = 3.0,
     min_tolerance: float = 0.05,
-    dz: float = 0.3,
+    dz: float = 1.0,
     max_iterations: int = 10,
-    min_points_per_slice: int = 30,
+    min_points_per_slice: int = 10,
     z_min_tank: Optional[float] = None,
     z_max_tank: Optional[float] = None,
 ) -> FilterResult:
@@ -196,11 +196,13 @@ def filter_tank_points(
         calibration. On the example scan wall residuals stay within
         4.4 cm, while stairs and nearby objects start from 5.6 cm.
     dz : float, optional
-        Slice thickness (meters), default 0.3
+        Slice thickness (meters), default 1.0. Tuned for tachymeter
+        surveys (1000-1500 points per tank); use ~0.3 for dense laser
+        scans.
     max_iterations : int, optional
         Iteration limit, default 10
     min_points_per_slice : int, optional
-        Passed to axis fitting, default 30
+        Passed to axis fitting, default 10
     z_min_tank, z_max_tank : float, optional
         Height limits in the tank frame (Z measured along the axis from
         the axis' mean point). Points outside are always rejected.

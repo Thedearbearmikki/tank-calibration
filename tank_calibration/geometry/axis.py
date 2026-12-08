@@ -126,8 +126,9 @@ def fit_circle_xy_robust(
 
     for _ in range(max_iterations):
         res = np.hypot(points_xy[:, 0] - cx, points_xy[:, 1] - cy) - r
-        sigma = 1.4826 * np.median(np.abs(res[mask] - np.median(res[mask])))
-        new_mask = np.abs(res) <= max(k * sigma, min_tolerance)
+        center = np.median(res[mask])
+        sigma = 1.4826 * np.median(np.abs(res[mask] - center))
+        new_mask = np.abs(res - center) <= max(k * sigma, min_tolerance)
         if new_mask.sum() < 5 or np.array_equal(new_mask, mask):
             break
         mask = new_mask
