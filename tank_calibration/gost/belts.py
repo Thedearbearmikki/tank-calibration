@@ -93,6 +93,17 @@ class TankFrame:
         h = local[:, 2] - self.z_bottom
         return np.column_stack([az, r, h])
 
+    def from_tank(self, az, r, h) -> np.ndarray:
+        """Inverse of ``to_tank``: survey coordinates of (azimuth, r, h)."""
+        a = np.radians(np.asarray(az, float) + self.azimuth0)
+        r = np.asarray(r, float)
+        if self.xy_order == "NE":
+            x, y = r * np.cos(a), r * np.sin(a)
+        else:
+            x, y = r * np.sin(a), r * np.cos(a)
+        local = np.column_stack(np.broadcast_arrays(x, y, np.asarray(h, float) + self.z_bottom))
+        return (self.rotation.T @ local.T).T + self.axis.point
+
 
 @dataclass
 class BeltLevels:
@@ -209,6 +220,7 @@ def build_frame(
     xy_order: str = "NE",
     seam_tolerance: float = 0.15,
     chime_tolerance: float = 0.3,
+    belt_height: Optional[float] = None,
 ):
     """
     Filter the wall, fit the axis and find the bottom and seam levels.
@@ -226,7 +238,16 @@ def build_frame(
     wall_z = local(accepted)[:, 2]
     warnings: List[str] = []
 
-    if len(belt_points):
+    if not len(belt_points) and belt_height:
+        # no seam points yet: assume belts of the nominal height from the
+        # lowest wall point (good enough to plan the survey)
+        n = int(np.ceil((wall_z.max() - wall_z.min()) / belt_height - 0.2))
+        levels = wall_z.min() + belt_height * np.arange(max(n, 1) + 1)
+        counts = [0] * len(levels)
+        warnings.append(
+            f"нет точек швов: пояса приняты по {belt_height:.3f} м от нижней точки стенки"
+        )
+    elif len(belt_points):
         bz = local(np.asarray(belt_points))[:, 2]
         groups = _cluster_levels(bz, seam_tolerance)
         levels = np.array([np.median(g) for g in groups])
@@ -236,7 +257,10 @@ def build_frame(
         warnings.append("нет точек швов поясов (belt): высоты поясов не определены")
 
     wall_min = wall_z.min()
-    if levels.size and levels[0] <= wall_min + chime_tolerance:
+    nominal = not len(belt_points) and bool(belt_height)
+    if nominal:
+        z_bottom, bottom_from_points = wall_min, False
+    elif levels.size and levels[0] <= wall_min + chime_tolerance:
         z_bottom = levels[0]
         bottom_from_points = True
     else:
@@ -419,6 +443,7 @@ def analyse_tank(
     capacity_m3: Optional[float] = None,
     xy_order: str = "NE",
     section_offset: float = 0.25,
+    belt_height: Optional[float] = None,
 ) -> TankGeometry:
     """
     Derive the belt geometry of one tank as GOST R 8.996 section 13 asks.
@@ -431,9 +456,10 @@ def analyse_tank(
         generatrix 0 lies in the plane through it and the axis
     circ_points : circumference level points (circ / okr), optional
     capacity_m3 : nominal capacity; estimated from the scan if missing
+    belt_height : nominal belt height, used only when there are no seam points
     """
     frame, levels, accepted = build_frame(
-        wall, belt_points, plane_a_point, xy_order=xy_order
+        wall, belt_points, plane_a_point, xy_order=xy_order, belt_height=belt_height
     )
     wall_tank = frame.to_tank(accepted)
     warnings = list(levels.warnings)

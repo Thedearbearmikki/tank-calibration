@@ -10,7 +10,7 @@ kind           current label                   older labels
 =============  ==============================  ===========================
 station        st<k>                           -
 mark           m<k>                            mx.., mm.., mmb.., prizma
-area           a<N>-<1..4>                     a<k>
+area           a<N>-<1..4>, a<N>-g<k>-<1..4>  a<k>
 wall           1, 2, 3 ...                     m<k> (in some old files)
 belt           belt<N>-<k>                     p<k>, p<N>-<k>
 hatch          hatch<N>                        luk<N>, HATCH
@@ -52,6 +52,8 @@ _RULES = [
     ("wall", re.compile(r"^\d+$")),
     ("station", re.compile(r"^st\d+$", re.I)),
     ("area", re.compile(r"^a(?:(?P<tank>\d+(?:-\d+)?)-)?\d+$", re.I)),
+    # corners of scan areas along generatrices written by check_coverage
+    ("area", re.compile(r"^a(?:(?P<tank>\d+(?:-\d+)?)-)?g\d+-[1-4]$", re.I)),
     ("belt", re.compile(r"^(?:belt|p)(?:(?P<tank>\d+)-)?(?P<k>\d+)$", re.I)),
     ("gauge", re.compile(r"^(?:gauge\d*|luk-uravnemer.*)$", re.I)),
     ("hatch", re.compile(rf"^(?:hatch|luk){_TANK}?$", re.I)),
