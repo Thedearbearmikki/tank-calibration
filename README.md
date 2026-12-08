@@ -32,6 +32,8 @@ python -m scripts.process_survey data/scans
 python -m scripts.gost_belts data/scans            # belts, circumference, tilt by GOST
 python -m scripts.gost_belts <survey.txt> --tables  # CSV tables into out/
 python -m scripts.check_coverage <survey.txt>        # GOST sections without points + aiming points (docs/field_coverage.md)
+python -m scripts.tank_params new <survey.txt>      # parameter file to fill in (docs/params.md)
+python -m scripts.tank_params check <params.json>   # check it against GOST
 ```
 
 ## Processing pipeline (current)

@@ -1,0 +1,159 @@
+{
+  "tank": {
+    "id": "14",
+    "site": "bioen",
+    "type": "fixed_roof",
+    "nominal_capacity_m3": null,
+    "standard": "8.996",
+    "reference_temperature_c": 20,
+    "survey": "data/scans/bioen/2025-03-12_tank-12,14.txt",
+    "date": "2025-03-12"
+  },
+  "base_height_measurements_mm": [],
+  "circumference_tape": {
+    "measurements_mm": [],
+    "detour_corrections_mm": [],
+    "height_mm": null
+  },
+  "belts": [
+    {
+      "number": 1,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1498
+    },
+    {
+      "number": 2,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1501
+    },
+    {
+      "number": 3,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1502
+    },
+    {
+      "number": 4,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1501
+    },
+    {
+      "number": 5,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1502
+    },
+    {
+      "number": 6,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1495
+    },
+    {
+      "number": 7,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1503
+    },
+    {
+      "number": 8,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1501
+    },
+    {
+      "number": 9,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1501
+    },
+    {
+      "number": 10,
+      "thickness_mm": null,
+      "thickness_source": "passport",
+      "thickness_measurements_mm": [],
+      "paint_mm": 0.3,
+      "coating_mm": 0.3,
+      "overlap_mm": 0.0,
+      "overlap_sign": 1,
+      "stiffening_ring": false,
+      "height_scan_mm": 1514
+    }
+  ],
+  "wall_temperature_c": null,
+  "liquid": {
+    "level_mm": null,
+    "density_kg_m3": null,
+    "temperature_c": null,
+    "stored_density_kg_m3": null
+  },
+  "dead_cavity": {
+    "source": "previous_table",
+    "height_mm": null,
+    "height_measurements_mm": [],
+    "volume_m3": null,
+    "pipe_angle_deg": null,
+    "bottom_survey": "",
+    "doses": []
+  },
+  "internal_details": [],
+  "floating_cover": null,
+  "notes": ""
+}
