@@ -34,7 +34,7 @@ python -m scripts.gost_belts <survey.txt> --tables  # CSV tables into out/
 python -m scripts.check_coverage <survey.txt>        # GOST sections without points + aiming points (docs/field_coverage.md)
 python -m scripts.tank_params new <survey.txt>      # parameter file to fill in (docs/params.md)
 python -m scripts.tank_params check <params.json>   # check it against GOST
-python -m scripts.calibration_table <params.json>   # capacity by GOST R 8.996 app. D, level-capacity xlsx (docs/calculation.md); dead cavity from a bottom survey: docs/bottom_survey.md; uncertainty by appendix I: docs/uncertainty.md; --docs writes the protocol, table, journal and act by the GOST R 8.996 forms: docs/documents.md
+python -m scripts.calibration_table <params.json>   # capacity by GOST R 8.996 app. D, level-capacity xlsx (docs/calculation.md); dead cavity from a bottom survey: docs/bottom_survey.md; uncertainty by appendix I: docs/uncertainty.md; --docs writes the protocol, table, journal and act by the GOST R 8.996 forms: docs/documents.md; --model3d cross-checks the table with a 3D model by appendix E and writes an OBJ: docs/model3d.md
 ```
 
 ## Processing pipeline (current)
