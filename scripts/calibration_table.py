@@ -3,6 +3,7 @@ Calibration table of a tank from its survey and parameter file.
 
 Usage (from the repository root):
     python -m scripts.calibration_table data/params/<site>/<date>_tank-<N>.json [--step 10] [--force]
+        [--docs] [--no-pdf]
 
 Parameter errors stop the calculation; --force builds the table anyway
 (for trials only).
@@ -13,6 +14,13 @@ survey from "dead_cavity.bottom_survey" when the dead cavity source is
 out/tables/<date>_tank-<N>.xlsx (level - capacity only, for level gauge
 software) and .csv, <stem>_u.csv with the capacity uncertainty at each
 level (appendix I), and prints the belt summary.
+
+--docs also writes the documents by the GOST R 8.996 forms to
+out/docs/<stem>/: protocol (app. B), calibration table with title page
+(app. G), processing journal (app. L) and, when the previous base height
+is given, the base height act (app. V), each as xlsx, docx and pdf
+(pdf needs LibreOffice; --no-pdf skips it), plus <stem>.json with the
+results for the viewer.
 """
 
 import sys
@@ -35,6 +43,8 @@ def main(path: str = "", *args) -> None:
         print(__doc__)
         sys.exit(2)
     step = float(args[args.index("--step") + 1]) if "--step" in args else 10.0
+    if "--docs" in args and step != 10.0:
+        sys.exit("документы по формам ГОСТ строятся только с шагом 10 мм (посантиметровая таблица)")
     p = tp.load(path)
     chk = tp.check(p)
     for m in chk.errors:
@@ -66,6 +76,20 @@ def main(path: str = "", *args) -> None:
     write_level_volume_csv(table, out / f"{stem}.csv")
     write_uncertainty_csv(table, unc, out / f"{stem}_u.csv")
     print(f"-> {out / (stem + '.xlsx')}, {out / (stem + '.csv')}, {out / (stem + '_u.csv')}")
+
+    if "--docs" in args:
+        from tank_calibration.report import (
+            Calculation, all_documents, write_docx, write_pdf, write_viewer_json, write_xlsx,
+        )
+        calc = Calculation(p, g, table, unc, bottom)
+        dd = Path("out/docs") / stem
+        for name, doc in all_documents(calc).items():
+            write_xlsx([doc], dd / f"{name}.xlsx")
+            write_docx([doc], dd / f"{name}.docx")
+            if "--no-pdf" not in args and not write_pdf([doc], dd / f"{name}.pdf"):
+                print("  ! LibreOffice не найден: pdf не создан")
+        write_viewer_json(calc, dd / f"{stem}.json")
+        print(f"-> {dd}/")
 
 
 if __name__ == "__main__":

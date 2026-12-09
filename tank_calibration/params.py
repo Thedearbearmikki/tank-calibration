@@ -136,6 +136,35 @@ class Liquid:
 
 
 @dataclass
+class CalibrationInfo:
+    """Data for the documents (GOST R 8.996 appendices B, V, G, L)."""
+    document_code: str = ""
+    registration_number: str = ""
+    kind: str = "periodic"              # primary | periodic | extraordinary
+    organization: str = ""              # who calibrates
+    owner: str = ""                     # tank owner
+    place: str = ""
+    instruments: List[str] = field(default_factory=list)   # working standards and aids
+    tank_number: str = ""               # owner's tank number, if not tank.id
+    air_temperature_c: Optional[float] = None
+    wall_temperature_max_c: Optional[float] = None
+    wall_temperature_min_c: Optional[float] = None
+    gas_mg_m3: Optional[float] = None
+    prism_height_mm: Optional[float] = None
+    wind_m_s: Optional[float] = None
+    humidity_pct: Optional[float] = None
+    wall_material: str = "сталь"
+    base_height_point: str = "Риска измерительного люка"
+    base_height_previous_mm: Optional[float] = None   # H_b set at the previous calibration (act B)
+    liquid_level_at_act_mm: Optional[float] = None
+    certificate_number: str = ""
+    next_calibration: str = ""
+    approver: str = ""                  # "УТВЕРЖДАЮ": position and name
+    specialist: str = ""                # position, initials, surname
+    specialist_position: str = ""
+
+
+@dataclass
 class Accuracy:
     """
     Accuracy of instruments and inputs (GOST R 8.996 table I.1). The
@@ -178,6 +207,7 @@ class TankParams:
     internal_details: List[InternalDetail] = field(default_factory=list)
     floating_cover: Optional[FloatingCover] = None
     accuracy: Accuracy = field(default_factory=Accuracy)
+    calibration: CalibrationInfo = field(default_factory=CalibrationInfo)
     notes: str = ""
 
     # ---- derived values ----
