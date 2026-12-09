@@ -59,6 +59,13 @@ def test_tilted_tank_with_bottom_survey(tmp_path):
     # the difference does not grow along the wall: same tilt and hydrostatics
     assert abs(c.diff_m3[-1] - c.diff_m3[0]) < 0.05
     assert "Сверка" in comparison_summary(c, t)
+    # in the OBJ the bottom meets the wall: the rim is at the wall foot (z = 0)
+    write_obj(c, tmp_path / "m.obj")
+    xyz = np.array([[float(x) for x in l.split()[1:]] for l in
+                    (tmp_path / "m.obj").read_text().splitlines() if l.startswith("v ")])
+    rim = np.hypot(xyz[:, 0], xyz[:, 1]) > 11.6
+    low = rim & (xyz[:, 2] < 0.04)
+    assert low.sum() >= 300 and np.abs(xyz[low, 2]).max() < 0.005
 
 
 def test_deformed_belt_is_reported():

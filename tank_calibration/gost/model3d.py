@@ -209,6 +209,7 @@ class ModelComparison:
     U_m3: Optional[np.ndarray]
     belt_mean_diameter_mm: List[float]
     exceed: np.ndarray            # |diff| > U at the level
+    touch_point_mm: float = 0.0   # b_l: touch point above the wall foot
     wall: WallModel = None
     bottom: Optional[BottomModel] = None
     warnings: List[str] = field(default_factory=list)
@@ -286,7 +287,7 @@ def compare(table: CalibrationTable, geometry: TankGeometry, params: TankParams,
             f"модель расходится с таблицей больше расширенной неопределённости на {int(exceed.sum())} "
             f"уровнях; наибольшее {diff[i]:+.3f} м³ на {levels[i]:.0f} мм"
         )
-    return ModelComparison(levels, V, table.volumes_m3, diff, pct, U, dmean, exceed, wall, bm, warnings)
+    return ModelComparison(levels, V, table.volumes_m3, diff, pct, U, dmean, exceed, b_l, wall, bm, warnings)
 
 
 # =========================
@@ -316,7 +317,7 @@ def write_obj(cmp: ModelComparison, path, n_az: int = 180) -> None:
                 faces.append((a, b, b + n, a + n))
     if cmp.bottom is not None:
         base = len(verts)
-        bl = 0.0
+        bl = cmp.touch_point_mm          # bottom z counts from the touch point
         for (x, y), zz in zip(cmp.bottom.xy, cmp.bottom.z):
             verts.append((x / 1000, y / 1000, (zz + bl) / 1000))
         for tri in cmp.bottom.triangles:
