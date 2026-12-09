@@ -310,6 +310,11 @@ def write_obj(cmp: ModelComparison, path, n_az: int = 180) -> None:
             for j, ph in enumerate(phi):
                 verts.append((rows[i, j] * np.cos(ph), rows[i, j] * np.sin(ph), h))
         n = len(phi)
+        if k > 0:                         # close the gap across the seam
+            prev = base - n
+            for j in range(n):
+                a, b = prev + j, prev + (j + 1) % n
+                faces.append((a, b, b + n, a + n))
         for i in range(len(hs) - 1):
             for j in range(n):
                 a = base + i * n + j
