@@ -3,7 +3,7 @@ Calibration table of a tank from its survey and parameter file.
 
 Usage (from the repository root):
     python -m scripts.calibration_table data/params/<site>/<date>_tank-<N>.json [--step 10] [--force]
-        [--docs] [--no-pdf]
+        [--docs] [--no-pdf] [--model3d]
 
 Parameter errors stop the calculation; --force builds the table anyway
 (for trials only).
@@ -21,6 +21,11 @@ out/docs/<stem>/: protocol (app. B), calibration table with title page
 is given, the base height act (app. V), each as xlsx, docx and pdf
 (pdf needs LibreOffice; --no-pdf skips it), plus <stem>.json with the
 results for the viewer.
+
+--model3d cross-checks the table with a 3D model of the tank (appendix E):
+prints the belt diameters and capacities by the model, writes
+out/tables/<stem>_3d.csv (table, model, difference, U at every level) and
+out/tables/<stem>.obj (wall and bottom surfaces, metres).
 """
 
 import sys
@@ -90,6 +95,18 @@ def main(path: str = "", *args) -> None:
                 print("  ! LibreOffice не найден: pdf не создан")
         write_viewer_json(calc, dd / f"{stem}.json")
         print(f"-> {dd}/")
+
+    if "--model3d" in args:
+        from tank_calibration.gost.model3d import (
+            compare, comparison_summary, write_comparison_csv, write_obj,
+        )
+        cmp = compare(table, g, p, bottom=bottom, uncertainty=unc)
+        print(comparison_summary(cmp, table))
+        for m in cmp.warnings:
+            print(f"  ! {m}")
+        write_comparison_csv(cmp, out / f"{stem}_3d.csv")
+        write_obj(cmp, out / f"{stem}.obj")
+        print(f"-> {out / (stem + '_3d.csv')}, {out / (stem + '.obj')}")
 
 
 if __name__ == "__main__":
